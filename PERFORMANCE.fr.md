@@ -2,6 +2,12 @@
 
 [English](PERFORMANCE.md) · **Français**
 
+## Version 0.6.21
+
+Les versions 0.6.20 et 0.6.21 compilées localement font chacune **1 082 880 octets** avec Rust 1.94.1, le profil Release MSVC x64 et le CRT statique. La taille des exécutables distribués dépend de la chaîne de compilation de GitHub Actions.
+
+Super Menu vérifie auprès de Windows les touches maintenues au premier appui sur Espace après avoir détecté la touche Windows. Les répétitions d’Espace ne déclenchent aucune nouvelle vérification. Le correctif ne crée ni temporisateur ni thread. Les [tests du raccourci](TESTING.fr.md) reproduisent un relâchement manqué en mémoire. Ils ne mesurent pas la latence du clavier physique.
+
 ## Version 0.6.20
 
 Le binaire local stable MSVC Release passe de **1 080 320 à 1 082 880 octets (+2 560 octets)**, avec le même profil de compilation et les mêmes options CRT statique. Aucune dépendance ni thread de travail supplémentaire n’est ajouté.

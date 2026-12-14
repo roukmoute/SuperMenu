@@ -14,7 +14,7 @@ The program uses Windows controls and APIs: no embedded browser, no .NET install
 
 Search keys are prepared during indexing; typing filters candidates and selects the best results without sorting the entire catalogue. The menu keeps its fixed providers and translated text in memory, and reuses its UTF-16 conversion storage and Windows drawing resources. Cache restoration uses a read-only file view; saving serializes borrowed items without copying the entire index. Reproducible engine, cache and menu measurements are described in the [testing guide](TESTING.md#measuring-performance).
 
-The measurements separately compare search over 20 000 items, cache restoration and menu drawing. Default application search and cache operations improve on the tested machine; generic scenarios and display latency remain sensitive to the build profile and PC conditions. The [detailed report](PERFORMANCE.md) also publishes these limitations. **274 Rust tests and 1 300 Windows assertions** pass, including 146 assertions exercising real isolated installation, update and uninstallation tests. Five additional diagnostic and measurement probes are opt-in.
+The measurements separately compare search over 20 000 items, cache restoration and menu drawing. Default application search and cache operations improve on the tested machine; generic scenarios and display latency remain sensitive to the build profile and PC conditions. The [detailed report](PERFORMANCE.md) also publishes these limitations. **276 Rust tests and 1 300 Windows assertions** pass, including 146 assertions exercising real isolated installation, update and uninstallation tests. Five additional diagnostic and measurement probes are opt-in.
 
 ## Languages
 

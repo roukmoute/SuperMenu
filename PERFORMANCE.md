@@ -2,6 +2,12 @@
 
 **English** · [Français](PERFORMANCE.fr.md)
 
+## Version 0.6.21
+
+Local builds of 0.6.20 and 0.6.21 both measure **1 082 880 bytes** with Rust 1.94.1, the MSVC x64 Release profile and the static CRT. The size of the published executables depends on the GitHub Actions toolchain.
+
+Super Menu checks which keys Windows reports as held on the first Space press after detecting the Windows key. Space repeats skip this check. The fix adds no timers or threads. The [shortcut tests](TESTING.md) simulate a missed key release in memory. They do not measure physical keyboard latency.
+
 ## Version 0.6.20
 
 The local stable MSVC Release binary grows from **1 080 320 to 1 082 880 bytes (+2 560 bytes)** with the same build profile and static CRT options. No dependency or additional worker thread is added.

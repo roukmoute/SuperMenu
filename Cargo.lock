@@ -148,7 +148,7 @@ dependencies = [
 
 [[package]]
 name = "supermenu"
-version = "0.6.20"
+version = "0.6.21"
 dependencies = [
  "serde",
  "serde_json",

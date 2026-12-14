@@ -14,6 +14,8 @@ Pictogram tests also check off-screen rendered pixels: nine home symbols, center
 
 ## Coverage
 
+The `Win + Space` tests simulate a right Ctrl press followed by a release that Super Menu misses. The next shortcut attempt must work if Windows reports that only the Windows key is held. The tests cover both sides of the keyboard, held modifiers, repeated Space events and a Windows key that the OS no longer reports as pressed. They use in-memory key states without sending keystrokes to the desktop.
+
 | Suite | Verified behavior |
 | --- | --- |
 | `cargo test --locked` | Search ranking and normalization, indexing and cache, real monitoring of creation/rename/deletion and shortcut targets, optional Steam configuration, game deduplication and cache exclusion, coverage of the 236 WinUtil entries, distinct editions and architectures, simulated Microsoft Store commands, proof of Chrome's absence despite a remaining registration, targeted reinstallation and executable confirmation, cleanup plans and data preservation, timers, launch state, icons, system information collection and isolated native controls. |

@@ -14,6 +14,8 @@ Les tests des pictogrammes vérifient aussi les pixels rendus hors écran : neuf
 
 ## Couverture
 
+Les tests de `Win + Espace` simulent un appui sur Ctrl droit dont Super Menu manque le relâchement. Le raccourci doit fonctionner dès la tentative suivante si Windows indique que seule la touche Windows est maintenue. Les tests couvrent les deux côtés du clavier, les modificateurs encore enfoncés, les répétitions d’Espace et le cas où Windows ne confirme plus l’appui sur la touche Windows. Ils utilisent des états de touches simulés en mémoire, sans envoyer de frappe au bureau.
+
 | Suite | Comportements vérifiés |
 | --- | --- |
 | `cargo test --locked` | Classement et normalisation de recherche, indexation et cache, surveillance réelle des créations/renommages/suppressions et des cibles de raccourcis, configuration Steam facultative, déduplication des jeux et exclusion du cache, couverture des 236 entrées WinUtil, éditions et architectures distinctes, commandes Microsoft Store simulées, preuve d'absence de Chrome malgré une inscription restante, réinstallation ciblée et confirmation de l'exécutable, plans de nettoyage et préservation des données, minuteurs, état des lancements, icônes, collecte système et contrôles natifs isolés. |

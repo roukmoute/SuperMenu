@@ -470,7 +470,6 @@ struct HookState {
     hwnd: usize,
     left_win: bool,
     right_win: bool,
-    modifiers: u8,
     space_down: bool,
     suppress_space: bool,
 }
@@ -482,24 +481,26 @@ enum KeyAction {
     Activate,
 }
 
+fn pressed(key: u16) -> bool {
+    unsafe { GetAsyncKeyState(key as i32) < 0 }
+}
+
 impl HookState {
-    fn key(&mut self, key: u16, down: bool) -> KeyAction {
+    fn key(&mut self, key: u16, down: bool, is_down: impl Fn(u16) -> bool) -> KeyAction {
         match key {
             VK_LWIN => self.left_win = down,
             VK_RWIN => self.right_win = down,
-            key @ VK_LSHIFT..=VK_RMENU => {
-                let bit = 1 << (key - VK_LSHIFT);
-                if down {
-                    self.modifiers |= bit
-                } else {
-                    self.modifiers &= !bit
-                }
-            }
             VK_SPACE => {
                 if down {
+                    // A missed modifier release must not block later shortcuts.
+                    // Only Space is pending in this hook. Check the earlier keys
+                    // against Windows, keeping the observed Win press as a gate.
                     let activate = !self.space_down
-                        && (self.left_win || self.right_win)
-                        && self.modifiers == 0;
+                        && ((self.left_win && is_down(VK_LWIN))
+                            || (self.right_win && is_down(VK_RWIN)))
+                        && !is_down(VK_CONTROL)
+                        && !is_down(VK_SHIFT)
+                        && !is_down(VK_MENU);
                     if activate {
                         self.suppress_space = true;
                     }
@@ -544,7 +545,7 @@ unsafe extern "system" fn keyboard_hook(code: i32, message: WPARAM, parameter: L
         let Some(state) = borrowed.as_mut() else {
             return (KeyAction::Pass, 0);
         };
-        (state.key(data.vkCode as u16, down), state.hwnd)
+        (state.key(data.vkCode as u16, down, pressed), state.hwnd)
     });
     if action == KeyAction::Activate {
         let mask = [
@@ -688,19 +689,11 @@ pub fn install_hotkey(hwnd: HWND, hotkey: &str) -> Result<Hotkey, String> {
             // Create the thread message queue before publishing the thread ID for disposal.
             PeekMessageW(&mut message, null_mut(), 0, 0, PM_NOREMOVE);
             let hook = if win {
-                let pressed = |key: u16| GetAsyncKeyState(key as i32) < 0;
-                let mut modifiers = 0;
-                for key in VK_LSHIFT..=VK_RMENU {
-                    if pressed(key) {
-                        modifiers |= 1 << (key - VK_LSHIFT);
-                    }
-                }
                 HOOK.with(|cell| {
                     *cell.borrow_mut() = Some(HookState {
                         hwnd,
                         left_win: pressed(VK_LWIN),
                         right_win: pressed(VK_RWIN),
-                        modifiers,
                         space_down: pressed(VK_SPACE),
                         suppress_space: false,
                     })
@@ -1228,52 +1221,87 @@ mod tests {
             hwnd: 0,
             left_win: false,
             right_win: false,
-            modifiers: 0,
             space_down: false,
             suppress_space: false,
         }
     }
 
+    fn no_query(_: u16) -> bool {
+        panic!("Windows key state queried outside a Win+Space candidate")
+    }
+
     #[test]
     fn win_space_consumes_press_repeat_release_but_delivers_win_up() {
         let mut keys = state();
-        assert_eq!(keys.key(VK_LWIN, true), KeyAction::Pass);
-        assert_eq!(keys.key(VK_SPACE, true), KeyAction::Activate);
-        assert_eq!(keys.key(VK_SPACE, true), KeyAction::Consume);
-        assert_eq!(keys.key(VK_LWIN, false), KeyAction::Pass);
-        assert_eq!(keys.key(VK_SPACE, false), KeyAction::Consume);
-        assert_eq!(keys.key(VK_SPACE, true), KeyAction::Pass);
-        assert_eq!(keys.key(VK_SPACE, false), KeyAction::Pass);
+        assert_eq!(keys.key(VK_LWIN, true, no_query), KeyAction::Pass);
+        assert_eq!(
+            keys.key(VK_SPACE, true, |k| k == VK_LWIN),
+            KeyAction::Activate
+        );
+        assert_eq!(keys.key(VK_SPACE, true, no_query), KeyAction::Consume);
+        assert_eq!(keys.key(VK_LWIN, false, no_query), KeyAction::Pass);
+        assert_eq!(keys.key(VK_SPACE, false, no_query), KeyAction::Consume);
+        assert_eq!(keys.key(VK_SPACE, true, no_query), KeyAction::Pass);
+        assert_eq!(keys.key(VK_SPACE, false, no_query), KeyAction::Pass);
     }
 
     #[test]
     fn both_win_keys_work_and_normal_win_shortcuts_pass() {
         for win in [VK_LWIN, VK_RWIN] {
             let mut keys = state();
-            assert_eq!(keys.key(win, true), KeyAction::Pass);
-            assert_eq!(keys.key(b'E' as u16, true), KeyAction::Pass);
-            assert_eq!(keys.key(b'E' as u16, false), KeyAction::Pass);
-            assert_eq!(keys.key(VK_SPACE, true), KeyAction::Activate);
-            assert_eq!(keys.key(VK_SPACE, false), KeyAction::Consume);
-            assert_eq!(keys.key(win, false), KeyAction::Pass);
+            assert_eq!(keys.key(win, true, no_query), KeyAction::Pass);
+            assert_eq!(keys.key(b'E' as u16, true, no_query), KeyAction::Pass);
+            assert_eq!(keys.key(b'E' as u16, false, no_query), KeyAction::Pass);
+            assert_eq!(keys.key(VK_SPACE, true, |k| k == win), KeyAction::Activate);
+            assert_eq!(keys.key(VK_SPACE, false, no_query), KeyAction::Consume);
+            assert_eq!(keys.key(win, false, no_query), KeyAction::Pass);
         }
     }
 
     #[test]
     fn modified_win_space_and_preheld_space_are_not_captured() {
-        for modifier in VK_LSHIFT..=VK_RMENU {
+        for modifier in [VK_SHIFT, VK_CONTROL, VK_MENU] {
             let mut keys = state();
-            keys.key(modifier, true);
-            keys.key(VK_LWIN, true);
-            assert_eq!(keys.key(VK_SPACE, true), KeyAction::Pass);
-            assert_eq!(keys.key(VK_SPACE, false), KeyAction::Pass);
-            keys.key(modifier, false);
-            assert_eq!(keys.key(VK_SPACE, true), KeyAction::Activate);
+            keys.key(VK_LWIN, true, no_query);
+            // Even a modifier press missed by the hook must veto activation.
+            let held = |k| k == VK_LWIN || k == modifier;
+            assert_eq!(keys.key(VK_SPACE, true, held), KeyAction::Pass);
+            assert_eq!(keys.key(VK_SPACE, true, no_query), KeyAction::Pass);
+            assert_eq!(keys.key(VK_SPACE, false, no_query), KeyAction::Pass);
+            assert_eq!(
+                keys.key(VK_SPACE, true, |k| k == VK_LWIN),
+                KeyAction::Activate
+            );
         }
         let mut keys = state();
-        assert_eq!(keys.key(VK_SPACE, true), KeyAction::Pass);
-        keys.key(VK_LWIN, true);
-        assert_eq!(keys.key(VK_SPACE, true), KeyAction::Pass);
+        assert_eq!(keys.key(VK_SPACE, true, no_query), KeyAction::Pass);
+        keys.key(VK_LWIN, true, no_query);
+        assert_eq!(keys.key(VK_SPACE, true, no_query), KeyAction::Pass);
+    }
+
+    #[test]
+    fn win_space_recovers_from_a_missed_modifier_release() {
+        for modifier in VK_LSHIFT..=VK_RMENU {
+            let mut keys = state();
+            assert_eq!(keys.key(modifier, true, no_query), KeyAction::Pass);
+            // No key-up received, but Windows now reports only Win held.
+            keys.key(VK_RWIN, true, no_query);
+            assert_eq!(
+                keys.key(VK_SPACE, true, |k| k == VK_RWIN),
+                KeyAction::Activate
+            );
+            assert_eq!(keys.key(VK_SPACE, false, no_query), KeyAction::Consume);
+        }
+    }
+
+    #[test]
+    fn win_space_requires_a_matching_observed_and_held_win_key() {
+        let mut keys = state();
+        keys.key(VK_LWIN, true, no_query);
+        // A missed Win release or unavailable keyboard state leaves Space alone.
+        assert_eq!(keys.key(VK_SPACE, true, |_| false), KeyAction::Pass);
+        assert_eq!(keys.key(VK_SPACE, false, no_query), KeyAction::Pass);
+        assert_eq!(keys.key(VK_SPACE, true, |k| k == VK_RWIN), KeyAction::Pass);
     }
 
     #[test]
