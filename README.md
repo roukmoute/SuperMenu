@@ -8,7 +8,7 @@ A **native Windows** launcher and search engine, written in Rust and Win32. A di
 
 ![Super Menu](docs/screenshot.png)
 
-Windows 10 and 11, x64. The standalone executable is **about 1 MiB** (1 062 912 bytes for the official version 0.6.20). Its exact size may vary with the toolchain; the [performance report](PERFORMANCE.md) describes measurements across versions, their method and the tradeoffs.
+Windows 10 and 11, x64. The standalone executable is **about 1 MiB** (1 068 032 bytes for the official version 0.6.21). Its exact size may vary with the toolchain; the [performance report](PERFORMANCE.md) describes measurements across versions, their method and the tradeoffs.
 
 The program uses Windows controls and APIs: no embedded browser, no .NET installation, and no remote service needed to search applications or files. Search works on an in-memory index; rebuilding runs in the background. A local cache speeds up subsequent starts. File changes received while the menu is hidden are batched until it opens; results already in memory appear before the update. Application shortcuts and explicit requests still update in the background.
 

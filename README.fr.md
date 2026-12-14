@@ -8,7 +8,7 @@ Un lanceur et moteur de recherche **natif Windows**, écrit en Rust et Win32. Un
 
 ![Super Menu](docs/screenshot.png)
 
-Windows 10 et 11, x64. L'exécutable autonome fait **environ 1 Mio** (1 062 912 octets pour la version officielle 0.6.20). Sa taille exacte peut varier selon la chaîne de compilation ; le [rapport de performances](PERFORMANCE.fr.md) détaille les mesures des différentes versions, leur méthode et les compromis.
+Windows 10 et 11, x64. L'exécutable autonome fait **environ 1 Mio** (1 068 032 octets pour la version officielle 0.6.21). Sa taille exacte peut varier selon la chaîne de compilation ; le [rapport de performances](PERFORMANCE.fr.md) détaille les mesures des différentes versions, leur méthode et les compromis.
 
 Le programme utilise les contrôles et API de Windows : aucun navigateur embarqué, aucune installation de .NET, aucun service distant nécessaire pour rechercher les applications ou fichiers. La recherche travaille sur un index en mémoire ; sa reconstruction s'effectue en arrière-plan. Un cache local accélère les démarrages suivants. Les changements de fichiers reçus lorsque le menu est masqué sont regroupés jusqu’à son ouverture ; les résultats déjà en mémoire s’affichent avant la mise à jour. Les raccourcis d’applications et les demandes explicites restent actualisés en arrière-plan.
 
